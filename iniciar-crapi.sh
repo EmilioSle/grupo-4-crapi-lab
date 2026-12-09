@@ -21,6 +21,7 @@ commit=${commit%$'\r'}
 [[ -r "$root/imagenes-crapi.yaml" && -r "$root/V01-solo-https.yaml" ]] ||
     fail 'Faltan los archivos de configuración de Compose.'
 
+engine=$(docker --version) || fail 'No se pudo identificar el motor de contenedores.'
 docker compose version >/dev/null || fail 'Se requiere Docker Compose v2 con soporte para !override.'
 docker info >/dev/null || fail 'Comprueba que Docker o Podman esté disponible y que tengas acceso.'
 
@@ -42,20 +43,40 @@ export LISTEN_IP=127.0.0.1
 compose=(docker compose -p crapi-grupo4 -f docker-compose.yml
     -f "$root/imagenes-crapi.yaml" -f "$root/V01-solo-https.yaml" --compatibility)
 
+podman_override=
+if [[ $engine == 'podman version '* ]]; then
+    podman_override=$(mktemp)
+    trap 'rm -f -- "$podman_override"' EXIT
+fi
+
 "${compose[@]}" config --format json | python3 -c '
 import json
 import re
 import sys
 
-for name, service in json.load(sys.stdin)["services"].items():
+services = json.load(sys.stdin)["services"]
+for name, service in services.items():
     if not re.search(r"@sha256:[0-9a-f]{64}$", service.get("image", "")):
         sys.exit(f"Imagen sin digest fijo: {name}")
     for port in service.get("ports", []):
         if port.get("host_ip") != "127.0.0.1":
             sys.exit(f"Puerto publicado fuera de localhost: {name}")
-'
+if sys.argv[1]:
+    # Podman rootless needs the same OOM adjustment for container exec and health checks.
+    with open("/proc/self/oom_score_adj") as inherited:
+        score = max(200, int(inherited.read()))
+    with open(sys.argv[1], "w") as override:
+        json.dump({"services": {name: {"oom_score_adj": score} for name in services}}, override)
+' "$podman_override"
+
+if [[ -n $podman_override ]]; then
+    compose+=(-f "$podman_override")
+fi
 
 "${compose[@]}" pull
-"${compose[@]}" up -d --wait --wait-timeout 240
+if ! "${compose[@]}" up -d --wait --wait-timeout 240; then
+    "${compose[@]}" ps -a | tee "$root/estado-crapi.txt"
+    fail 'Compose no completó el arranque. Revisa el mensaje anterior y estado-crapi.txt.'
+fi
 "${compose[@]}" ps | tee "$root/estado-crapi.txt"
 printf '\ncrAPI disponible en https://localhost:8443\n'
