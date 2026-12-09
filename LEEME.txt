@@ -1,0 +1,35 @@
+Infraestructura local de crAPI · Grupo 4
+
+Cada integrante levanta su copia en Windows. Usen Docker Desktop iniciado con
+contenedores Linux, Docker Compose v2 o posterior, Git y acceso a Internet.
+
+EMILIO · Preparar la versión del grupo
+
+1. Extrae el ZIP y abre PowerShell en la carpeta extraída. Ejecuta:
+
+   .\Iniciar-crAPI.ps1
+
+   Si ya acordaron un commit de la rama estable main, ejecuta:
+
+   .\Iniciar-crAPI.ps1 -Commit <SHA completo acordado>
+
+2. El script crea commit-crapi.txt e imagenes-crapi.yaml, que fijan el código
+   y las imágenes. Cuando termine, abre https://localhost:8443 y toma la
+   captura de la aplicación. El archivo estado-crapi.txt muestra el estado y
+   los puertos reales. En el laboratorio, el certificado TLS puede ser propio
+   de crAPI. Usa la dirección local indicada y datos ficticios.
+
+3. Comparte el ZIP, commit-crapi.txt e imagenes-crapi.yaml con el grupo.
+   Puedes adjuntar estado-crapi.txt y la captura como evidencia. El ZIP inicial
+   lleva el instalador y estas instrucciones. Los dos archivos de versión se
+   crean al resolver las imágenes por primera vez.
+
+COMPAÑEROS · Repetir el entorno
+
+1. Extraigan el ZIP. Pongan commit-crapi.txt e imagenes-crapi.yaml en la misma
+   carpeta que Iniciar-crAPI.ps1.
+2. Con Docker Desktop abierto, ejecuten .\Iniciar-crAPI.ps1.
+3. Revisen https://localhost:8443 y el estado generado en estado-crapi.txt.
+   Cada instancia queda accesible desde su propia computadora.
+
+Repositorio oficial: https://github.com/OWASP/crAPI
