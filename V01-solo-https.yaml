@@ -1,0 +1,5 @@
+services:
+  crapi-web:
+    ports: !override
+      - "127.0.0.1:8443:443"
+      - "127.0.0.1:30443:443"
